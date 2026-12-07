@@ -77,14 +77,14 @@ if errorlevel 1 (
 )
 
 pushd "%ROOT%bridge"
-REM (re)install when missing or out of date, e.g. after updating the mod
+REM Install the locked dependencies if the checkout has no usable local tree.
 call npm ls --depth=0 >nul 2>nul
 if errorlevel 1 (
   echo Installing the phone link's dependencies ^(needs internet^)...
-  call npm install --omit=dev --no-fund --no-audit
+  call npm ci --omit=dev --no-fund --no-audit
   if errorlevel 1 (
     popd
-    echo [!] npm install failed. Check your internet connection and run this again.
+    echo [!] npm ci failed. Check your internet connection and run this again.
     pause
     exit /b 1
   )
@@ -109,6 +109,8 @@ robocopy "%ROOT%lua-app\HandheldCam" "%APPDIR%" /MIR /XD bridge phone-app runtim
 if errorlevel 8 goto copyfail
 robocopy "%ROOT%bridge" "%APPDIR%\bridge" /MIR /XD certs /XF *.bat *.sh /NFL /NDL /NJH /NJS >nul
 if errorlevel 8 goto copyfail
+copy /y "%ROOT%bridge\usb-android.bat" "%APPDIR%\bridge\usb-android.bat" >nul
+if errorlevel 1 goto copyfail
 robocopy "%ROOT%phone-app" "%APPDIR%\phone-app" /MIR /NFL /NDL /NJH /NJS >nul
 if errorlevel 8 goto copyfail
 echo   done.

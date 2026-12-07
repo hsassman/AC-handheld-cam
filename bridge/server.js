@@ -289,7 +289,7 @@ function servePair(req, res) {
   <div class="card">
     <img class="logo" src="/icon-192.png" alt=""/>
     <h1>Pair your phone</h1>
-    <p>Scan with your phone's camera app. It opens Handheld Cam and connects automatically.</p>
+    <p>Scan with your phone's camera, then tap Connect in Handheld Cam.</p>
     ${qrBlock}
     <div class="or">or type this code in the app</div>
     <div class="code">${LAN_IP}</div>

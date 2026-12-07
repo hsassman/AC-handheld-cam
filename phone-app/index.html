@@ -2,14 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#000000" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Handheld Cam" />
 <meta name="mobile-web-app-capable" content="yes" />
-<!-- Installing to the home screen runs the app chromeless, so the bridge's
-     IP never shows in an address bar. -->
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
 <link rel="apple-touch-icon" href="/icon-192.png" />
@@ -18,35 +16,32 @@
 </head>
 <body>
 
-<!-- ============ CONNECT GATE ============ -->
-<div id="gate">
+<main id="gate">
   <div class="card">
     <img class="logo" src="/icon-192.png" alt="" />
     <h1>Handheld Cam</h1>
-    <p>Your phone is the camera. Aim it, zoom it and walk it around your Assetto Corsa replay or session.</p>
+    <p>Aim, zoom and move the camera in Assetto Corsa.</p>
     <button class="btn-primary" id="gate-start">Connect</button>
-    <div class="status" id="gate-status">not connected</div>
+    <div class="status" id="gate-status" role="status"></div>
 
     <div id="cert-help" class="hint" hidden>
-      Can't reach the bridge. It uses a self-signed certificate, so the phone has to
-      trust it once: <a id="cert-link" href="/health" target="_blank" rel="noopener">open this link</a>,
-      tap <b>Advanced → Proceed</b> (Safari: <b>Show Details → visit this website</b>),
-      then come back and tap Connect again.
+      Check that the Handheld Cam window is open in the game and both devices are
+      on the same network. If your browser shows a certificate warning when you
+      <a id="cert-link" href="/health" target="_blank" rel="noopener">open the phone link</a>,
+      accept it for your PC, then return here and retry.
     </div>
 
-    <div class="divider">or type the code</div>
+    <div class="divider">or enter the PC address</div>
     <div class="row">
-      <input id="gate-code" type="text" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="e.g. 192.168.1.42 or localhost" />
+      <input id="gate-code" type="text" inputmode="url" aria-label="PC address" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="e.g. 192.168.1.42" />
       <button class="btn-ghost" id="gate-connect">Go</button>
     </div>
-    <div class="hint">Scanning the QR in the game's Handheld Cam window opens this page and connects by itself.</div>
-
     <details>
-      <summary>Connect over a USB cable (Android)</summary>
-      <p class="hint">1. Enable USB debugging on the phone. 2. On the PC run <b>usb-android.bat</b> (in the <b>bridge</b> folder). 3. Open <b>https://localhost:8787</b> here. There's no USB option for iPhone, use the QR code or Wi-Fi.</p>
+      <summary>Android USB setup</summary>
+      <p class="hint">Enable USB debugging on the phone, run <b>bridge\usb-android.bat</b> on the PC, then open <b>https://localhost:8787</b> on the phone.</p>
     </details>
   </div>
-</div>
+</main>
 
 <!-- ============ FILTER PRIMITIVES ============
      Channel-splitting has to happen inside an SVG filter: it works on the one
@@ -152,15 +147,15 @@
 
   <div id="timer"><span class="rdot"></span><span id="rec-time">00:00:00</span></div>
   <div id="readout"></div>
-  <div id="toast"></div>
+  <div id="toast" role="status"></div>
   <div id="banner" hidden><span id="banner-text"></span><button id="banner-btn" hidden>Take over</button></div>
 
   <div id="leftrail">
     <button class="rail-btn" id="recenter-btn" title="Recenter" aria-label="Recenter">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/></svg>
     </button>
-    <button class="rail-btn" id="feed-btn" title="Live game feed" aria-label="Live game feed">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10l4.5-2.5v9L15 14M4 6h9a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2z"/></svg>
+    <button class="rail-btn" id="feed-btn" title="Live game feed" aria-label="Live game feed" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-2-13 5 2.5-5 2.5z"/></svg>
     </button>
     <button class="rail-btn" id="save-btn" title="Save a photo of the live feed to this phone" aria-label="Save a photo of the live feed to this phone">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
@@ -168,7 +163,7 @@
     <button class="rail-btn" id="grid-btn" title="Grid" aria-label="Grid">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
     </button>
-    <button class="rail-btn" id="filter-btn" title="Looks" aria-label="Looks">
+    <button class="rail-btn" id="filter-btn" title="Looks" aria-label="Looks" aria-expanded="false" aria-controls="filters">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.5"/><circle cx="15" cy="9" r="5.5"/><circle cx="12" cy="14.5" r="5.5"/></svg>
     </button>
   </div>
@@ -184,7 +179,7 @@
       <button id="shutter" aria-label="Record. Hold and drag to move the camera"><span class="core"></span></button>
       <div id="shutter-hint">HOLD<br/>TO MOVE</div>
     </div>
-    <button class="rail-btn" id="settings-btn" title="Settings" aria-label="Settings">
+    <button class="rail-btn" id="settings-btn" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="sheet">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
     </button>
   </div>
@@ -236,7 +231,7 @@
 
 <!-- ============ SETTINGS ============ -->
 <div id="sheet-scrim"></div>
-<div id="sheet" role="dialog" aria-label="Settings">
+<div id="sheet" role="dialog" aria-label="Settings" aria-modal="true" inert>
   <header><h1>Settings</h1><button id="sheet-done">Done</button></header>
 
   <h2>Connection</h2>
@@ -248,7 +243,7 @@
       <span class="k">Motion</span><span class="v" id="lk-sensor">–</span>
     </div>
     <div class="sheet-row">
-      <input id="server-url" type="text" autocomplete="off" placeholder="Bridge address (blank = this PC)" />
+      <input id="server-url" type="text" inputmode="url" aria-label="Phone link address" autocomplete="off" placeholder="Phone link address" />
       <button id="connect-btn">Connect</button>
     </div>
   </div>

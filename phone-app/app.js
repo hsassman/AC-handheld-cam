@@ -150,9 +150,10 @@
   }
 
   // ---------------- permission gate ----------------
-  // One button does the lot: motion permission, then prime + connect, then in.
+  let starting = false;
   async function startEverything(url) {
-    goFullscreen();
+    if (starting) return;
+    starting = true;
     unlockAudio();
     try {
       if (!motionReady) {
@@ -161,7 +162,7 @@
             typeof DeviceOrientationEvent.requestPermission === 'function') {
           const res = await DeviceOrientationEvent.requestPermission();
           if (res !== 'granted') {
-            setGateStatus('motion access denied: allow Motion &amp; Orientation Access for this site, then reload');
+            setGateStatus('Allow Motion & Orientation Access for this site, then reload.');
             return;
           }
         }
@@ -171,15 +172,17 @@
     } catch (e) {
       setGateStatus('motion error: ' + e.message);
       return;
+    } finally {
+      starting = false;
     }
-    enterApp();
+    goFullscreen();
     ensureConnected(url);
   }
 
-  function setGateStatus(t) { el('gate-status').innerHTML = t; }
+  function setGateStatus(t) { el('gate-status').textContent = t; }
 
   function enterApp() {
-    el('gate').style.display = 'none';
+    el('gate').hidden = true;
     el('stage').style.display = 'block';
     applyDisplayToggles();
     if (settings.wake) requestWakeLock();
@@ -347,31 +350,34 @@
     // Connect to whoever served this page, but never paint the IP on screen
     // (keeps the address private on a shared/streamed display).
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    const host = location.hostname || '';
-    return host ? `${scheme}://${host}:8787` : '';
+    return location.host ? `${scheme}://${location.host}/` : '';
   }
 
   // The bridge's certificate is self-signed. Until the browser has completed a
   // plain HTTPS request to that origin it refuses the wss:// handshake
   // outright (no prompt). Doing that request first means Connect just works.
-  let primed = false;
-  async function primeOrigin(url) {
-    if (primed) return true;
+  let primedOrigin;
+  let linkAttempt = 0;
+  async function primeOrigin(url, attempt) {
     let origin;
     try { origin = new URL(url.replace(/^ws/i, 'http')).origin; }
     catch (_) { return false; }
+    if (primedOrigin === origin) return true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
     try {
-      await fetch(origin + '/health', { cache: 'no-store', mode: 'cors' });
-      primed = true;
-      el('cert-help').hidden = true;
+      await fetch(origin + '/health', { cache: 'no-store', mode: 'no-cors', signal: controller.signal });
+      if (attempt === linkAttempt) primedOrigin = origin;
       return true;
     } catch (e) {
-      const link = el('cert-link');
-      if (link) link.href = origin + '/health';
-      el('cert-help').hidden = false;
-      setGateStatus('bridge unreachable: trust its certificate once');
-      setLink('down', 'no bridge');
+      if (attempt === linkAttempt) {
+        el('cert-link').href = origin + '/health';
+        el('cert-help').hidden = false;
+        setGateStatus('Phone link unreachable.');
+      }
       return false;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -380,40 +386,41 @@
     const target = url || wsUrl || defaultUrl();
     if (!target) { setLink('down', 'no host'); return; }
     if (ws && ws.readyState === WebSocket.OPEN && wsUrl === target) return;
+    const attempt = ++linkAttempt;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    closeSocket();
     wsUrl = target;
     setLink('connecting', 'connecting…');
-    await primeOrigin(target);        // connect anyway if priming failed
-    if (ws && ws.readyState === WebSocket.OPEN && wsUrl === target) return;
+    setGateStatus('Connecting…');
+    el('cert-help').hidden = true;
+    const primed = await primeOrigin(target, attempt);
+    if (attempt !== linkAttempt) return;
+    if (!primed && !el('gate').hidden) { setLink('down', 'no bridge'); return; }
     connect(target);
   }
 
   function normalizeUrl(input) {
-    let v = (input || '').trim();
+    const v = (input || '').trim();
     if (!v) return '';
-    // accept a bare IP / "code" and build a wss URL
-    if (/^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(v) || /^localhost(:\d+)?$/i.test(v)) {
-      const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-      if (!/:\d+$/.test(v)) v += ':8787';
-      return `${scheme}://${v}`;
-    }
-    if (/^https?:\/\//i.test(v)) return v.replace(/^http/i, 'ws');
-    if (/^wss?:\/\//i.test(v)) return v;
-    return v;
+    try {
+      const explicit = v.includes('://');
+      const url = new URL(explicit ? v : `https://${v}`);
+      if (!['http:', 'https:', 'ws:', 'wss:'].includes(url.protocol) || url.username || url.password) return '';
+      if (!explicit && !url.port && !/:\d+$/.test(v)) url.port = '8787';
+      return url.href.replace(/^http/i, 'ws');
+    } catch (_) { return ''; }
   }
 
-  function connect(url) {
-    if (!url) return;
-    wsUrl = url;
-    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-    // Tear the previous socket down WITHOUT letting its close handler fire a
-    // reconnect (property handlers, so nulling them really detaches).
+  function closeSocket() {
     if (ws) {
       ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null;
       try { ws.close(); } catch (e) {}
       ws = null;
     }
-    setLink('connecting', 'connecting…');
-    setGateStatus('connecting…');
+  }
+
+  function connect(url) {
     let sock;
     try { sock = new WebSocket(url); }
     catch (e) { scheduleReconnect(); return; }
@@ -422,10 +429,9 @@
     sock.onopen = () => {
       if (ws !== sock) return;                 // ignore sockets we've replaced
       reconnectDelay = 800;
-      primed = true;
       el('cert-help').hidden = true;
+      if (!el('gate').hidden) enterApp();
       setLink('open', 'connected');
-      setGateStatus('<b>connected</b>');
       el('shutter').classList.remove('pending');
       sendPing();
       if (pendingEngage) { pendingEngage = false; setEngaged(true); }
@@ -449,13 +455,14 @@
     sock.onclose = () => {
       if (ws !== sock) return;
       setLink('down', 'disconnected');
+      if (!el('gate').hidden) setGateStatus('Phone link disconnected. Retrying…');
       latency = null;
       scheduleReconnect();
     };
     sock.onerror = () => {
       if (ws !== sock) return;
       setLink('down', 'error');
-      primed = false;                          // re-prime the origin next attempt
+      primedOrigin = undefined;
     };
   }
 
@@ -831,6 +838,7 @@
       const z = parseFloat(b.dataset.z);
       const on = z === sel;
       b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', String(on));
       b.textContent = on ? fmtZoom(zoomFactor).replace(/^0\./, '.') + '×'
                          : (z === 0.5 ? '.5' : String(z));
     });
@@ -956,22 +964,27 @@
       lastWheelTap = now;
       openZoom();
     });
-    bindDrag(el('zpresets'), (tgt) => {
-      const b = tgt && tgt.closest ? tgt.closest('.zp') : null;
+    const presets = el('zpresets');
+    const selectPreset = (target) => {
+      const b = target.closest('.zp');
       if (!b) return;
       const z = parseFloat(b.dataset.z);
       if (b.classList.contains('sel') && Math.abs(zoomFactor - z) < 0.01) { openZoom(); return; }
       animateZoom(z);
       haptic(z === 1 ? 18 : 8);
+    };
+    bindDrag(presets, selectPreset);
+    presets.addEventListener('click', (e) => {
+      // Pointer taps are handled by bindDrag. Keyboard activation emits a click.
+      if (e.detail === 0) selectPreset(e.target);
     });
     svg.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
     updateZoomWheel();
   })();
 
   // ---------------- looks (viewfinder filters) ----------------
-  // The looks live in CSS (one class per filter) so the compositor does the
-  // work; this picks one, drives the camcorder OSD clock and builds the
-  // picker. Every chip renders the same still through the real filter.
+  // CSS styles the picker and fallback preview. The WebGL renderer applies
+  // the selected look and date stamp to the live feed and saved captures.
   const FILTERS = [
     { id: 'off',  name: 'NONE' },
     { id: 'vhs',  name: 'VHS',          osd: 'camcorder' },
@@ -1040,6 +1053,7 @@
   el('filter-btn').addEventListener('click', () => {
     const on = el('stage').classList.toggle('filters-on');
     el('filter-btn').classList.toggle('on', on || filterId !== 'off');
+    el('filter-btn').setAttribute('aria-expanded', String(on));
     haptic(8);
   });
 
@@ -1071,6 +1085,7 @@
   el('feed-btn').addEventListener('click', () => {
     feedOn = !feedOn;
     el('feed-btn').classList.toggle('on', feedOn);
+    el('feed-btn').setAttribute('aria-pressed', String(feedOn));
     el('stage').classList.toggle('feed-on', feedOn);
     if (!feedOn) el('stage').classList.remove('gl-on');
     el('feed').src = feedOn ? `/feed?${Date.now()}` : '';
@@ -1084,6 +1099,7 @@
     // the feed off so the UI matches reality and the button invites a retry.
     feedOn = false;
     el('feed-btn').classList.remove('on');
+    el('feed-btn').setAttribute('aria-pressed', 'false');
     el('stage').classList.remove('feed-on', 'gl-on');
     el('feed').src = '';
     toast('FEED UNAVAILABLE');
@@ -1227,20 +1243,32 @@
 
   // ---------------- settings sheet ----------------
   function openSheet(v) {
-    el('sheet').classList.toggle('open', v);
+    const sheet = el('sheet');
+    if (v === !sheet.inert) return;
+    sheet.classList.toggle('open', v);
     el('sheet-scrim').classList.toggle('open', v);
-    if (v) renderLink();
+    sheet.inert = !v;
+    el('stage').inert = v;
+    el('settings-btn').setAttribute('aria-expanded', String(v));
+    if (v) {
+      renderLink();
+      el('sheet-done').focus();
+    } else {
+      el('settings-btn').focus();
+    }
   }
   el('settings-btn').addEventListener('click', () => openSheet(true));
   el('sheet-scrim').addEventListener('click', () => openSheet(false));
   el('sheet-done').addEventListener('click', () => openSheet(false));
+  el('sheet').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') openSheet(false);
+  });
 
   el('connect-btn').addEventListener('click', () => {
     const raw = el('server-url').value;
     const url = raw ? normalizeUrl(raw) : (wsUrl || defaultUrl());   // blank = reconnect
-    if (!url) return;
+    if (!url) { toast('ENTER A VALID PHONE LINK ADDRESS'); openSheet(false); return; }
     if (ws && ws.readyState === WebSocket.OPEN && wsUrl === url) { openSheet(false); return; }
-    if (raw) primed = false;                 // different origin: prime that one
     reconnectDelay = 800;
     ensureConnected(url);
     openSheet(false);
@@ -1248,8 +1276,8 @@
   el('gate-start').addEventListener('click', () => startEverything());
   el('gate-connect').addEventListener('click', () => {
     const url = normalizeUrl(el('gate-code').value);
-    if (!url) { el('gate-code').focus(); return; }
-    primed = false; reconnectDelay = 800;
+    if (!url) { setGateStatus('Enter the PC address shown in the game.'); el('gate-code').focus(); return; }
+    reconnectDelay = 800;
     startEverything(url);                    // typing a code also starts the app
   });
   el('gate-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('gate-connect').click(); });
@@ -1325,6 +1353,7 @@
   function applyDisplayToggles() {
     el('stage').classList.toggle('no-grid', !settings.grid);
     el('grid-btn').classList.toggle('on', settings.grid);
+    el('grid-btn').setAttribute('aria-pressed', String(settings.grid));
     el('attitude').style.display = settings.attitude ? 'block' : 'none';
   }
 

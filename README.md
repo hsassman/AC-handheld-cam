@@ -1,138 +1,82 @@
-<h1 align="center">Handheld Cam</h1>
+# Handheld Cam for Assetto Corsa
 
-<p align="center"><b>Use your phone as a handheld camera in Assetto Corsa.</b></p>
+Use your phone as a handheld camera for a live session or replay. Aim by moving the phone, zoom from 0.5× to 15×, and hold the shutter to walk or fly the camera around the car.
 
-<p align="center">
-  <img src="docs/images/viewfinder.png" alt="Handheld Cam viewfinder on a phone" width="820">
-</p>
+![Illustration of a phone used as a viewfinder at a sim racing rig](docs/images/banner.webp)
 
-- Aim the in-game camera by moving your phone, through full 360° turns.
-- Hold the record button and drag to walk the camera around the car.
-- Zoom from 0.5× to 15×. 1.0× always matches the game's own framing.
-- Record video or save photos to your phone with retro camera looks.
+[Download the latest release](https://github.com/hsassman/AC-handheld-cam/releases/latest) · [Report an issue](https://github.com/hsassman/AC-handheld-cam/issues)
 
-**Requires:** Assetto Corsa, [Content Manager](https://assettocorsa.club/content-manager.html),
-[Custom Shaders Patch](https://acstuff.club/patch/), and a phone on the same Wi-Fi as the PC.
+## Install and pair
 
-## Install
+1. On your Windows PC, install [Content Manager](https://assettocorsa.club/content-manager.html) and [Custom Shaders Patch](https://acstuff.club/patch/) for Assetto Corsa.
+2. Download the release ZIP and drag it into Content Manager. In game, open **Handheld Cam** from the app bar to start the phone link.
+3. Put the phone and PC on the same network. Scan the QR code in the **Connect** tab or open the address shown there. The phone may ask you to accept the PC's local certificate the first time.
+4. Tap **Connect** and allow motion access if prompted. The viewfinder shows **LIVE** once it can talk to the game.
 
-1. Download `HandheldCam-<version>.zip` from [Releases](https://github.com/hsassman/AC-handheld-cam/releases).
-2. Drag it onto Content Manager.
-3. In game, open **Handheld Cam** from the app bar.
+[Phone pairing screen](docs/images/start-screen.png)
 
-Everything is included. The game starts the phone link by itself and stops it when AC closes.
+**From source.** Clone the repository and run `Install.bat` with Node.js LTS on your PATH. Open the in-game app as above. You can also drop the Assetto Corsa installation folder onto the installer.
 
-From source instead: clone this repo and run `Install.bat` (needs [Node.js](https://nodejs.org) LTS).
+**Android over USB.** Install [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools) on the PC and enable USB debugging on the phone. With the in-game app open, run `bridge\usb-android.bat` from the checkout or the installed Handheld Cam folder. Open `https://localhost:8787` on the phone and accept the certificate if prompted.
 
-## Connect
+## Viewfinder controls
 
-<img src="docs/images/start-screen.png" alt="Phone start screen" width="200" align="right">
+![Handheld Cam viewfinder in landscape with zoom presets and the shutter](docs/images/viewfinder.png)
 
-1. Open the **Connect** tab in the in-game window.
-2. Scan the QR code with your phone's camera.
-3. First time only: accept the certificate warning
-   (Chrome: **Advanced → Proceed**, Safari: **Show Details → visit this website**).
-4. Tap **Connect**. On iPhone, allow motion access.
+| Control | Action |
+| --- | --- |
+| **Shutter** | In Video or Slo-Mo, tap to take over or hand back the in-game camera. Slo-Mo adds camera smoothing. |
+| **Hold and drag** | Use the shutter as a thumbstick. **Walk** stays level and **Fly** moves where the lens points. Tap the distance chip to return home. |
+| **Photo** | With the camera engaged, tap to save a game screenshot and lock the framing. Tap again to release the hold. |
+| **Zoom** | Tap a preset or drag across the presets to open the wheel. 1× matches the game camera's framing. |
+| **Recenter** | Set the current phone pose as straight ahead and bring the camera home. |
+| **Feed · Download · Grid · Looks** | Show the game picture, save a frame to the phone, display a rule-of-thirds grid, or choose a camera look. |
 
-Tip: add the page to your home screen to run it full screen.
+The phone's **Settings** panel includes sensitivity, smoothing, deadzone, walk speed and axis inversion. Supported Android browsers can use WebXR for positional movement. Either orientation works, and adding the app to your home screen gives you a full-screen viewfinder.
 
-Android over USB: run `bridge\usb-android.bat` from this repo, then open
-`https://localhost:8787` on the phone.
+[Hold-to-move controls](docs/images/hold-to-walk.png)
 
-<br clear="right">
+### Photos and video
 
-## Controls
+![Examples of the camera looks](docs/images/looks.jpg)
 
-<p align="center">
-  <img src="docs/images/hold-to-walk.png" alt="Holding record turns it into a thumbstick" width="600">
-</p>
+On a compatible browser, **Save video to this phone** records the live feed with the selected look and viewfinder crop. Recordings use MP4 or WebM according to browser support. If the share sheet needs another tap, use **VIDEO READY · SAVE**. The download button saves the current feed frame to the phone.
 
-| Control | What it does |
-|---|---|
-| Record button (tap) | Take over the in-game camera / hand it back |
-| Record button (hold and drag) | Walk the camera. Choose Walk or Fly in Settings |
-| VIDEO / SLO-MO / PHOTO | SLO-MO adds smoothing. PHOTO saves a screenshot on the PC and holds the frame |
-| .5 / 1× / 2 / 5 | Jump zoom. Drag across them for the zoom wheel |
-| Recenter | Current pose becomes straight ahead; walked camera comes home |
-| Feed | Shows the game picture on the phone |
-| Download | Saves a photo to the phone |
-| Grid / Looks | Framing grid, and the camera looks |
+Photo mode uses CSP to save a game screenshot in `Documents\Assetto Corsa\screens`. For full-resolution footage, record the game on the PC while operating the camera from your phone.
 
-Settings cover sensitivity, smoothing, deadzone, walk speed, axis inversion,
-AR movement (Android), haptics, sound and screen options.
+## In-game controls and troubleshooting
 
-## Looks, photos and video
+| Tab | What you can do |
+| --- | --- |
+| **Connect** | Pair a phone, pick the Wi-Fi address and configure Windows Firewall. |
+| **Camera** | Engage or release the camera, recenter and return a moved camera home. |
+| **Tuning** | Choose the car, tripod or game-camera mount. Adjust trim, smoothing and hotkeys. |
+| **Status** | Inspect the connection and read the phone link log. |
 
-<p align="center">
-  <img src="docs/images/looks.jpg" alt="The camera looks" width="820">
-</p>
-
-With the live feed on, recordings and photos match the viewfinder: same
-framing, same look, same date stamp. Video saves as MP4 (WebM on some
-Android browsers) through the share sheet, or to Downloads. If the share
-sheet doesn't open, tap **VIDEO READY · SAVE**. Turn recording off in
-Settings → **Save video to this phone**.
-
-Phone recordings use the live feed (up to 30 fps). For full quality, record
-on the PC (replays, OBS) and use the phone to operate the camera.
-
-## In-game window
-
-- **Connect:** QR code, connected phones, firewall and network fixes.
-- **Camera:** start/stop, recenter, attitude dial, walk home.
-- **Tuning:** camera mount (car, tripod or AC's camera), trim, smoothing, hotkeys.
-- **Status:** connection details and the phone link log.
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| Two or more Handheld Cam icons | Old copies are installed. Connect tab → **Move old copies out**, then restart AC |
-| "The phone link would not start" | Update to 0.4.2 or newer (fixes `MODULE_NOT_FOUND`). Otherwise see Status → Phone link log |
-| Phone can't connect | Connect tab → **Phone can't connect?** → **Allow through Windows Firewall**. Phone must be on Wi-Fi |
-| Wrong address in the QR | Same section: pick the address on your home network |
-| Phone shows **NO GAME** | Open the Handheld Cam window in game |
-| Feed stutters the game | Turn the feed off while driving |
-
-## How it works
-
-<p align="center">
-  <img src="docs/images/how-it-works.svg" alt="Phone, phone link and Assetto Corsa" width="820">
-</p>
-
-- `phone-app/`: web app. Reads orientation as quaternions and streams it at
-  the display rate. `look.js` renders the looks with WebGL and records video.
-- `bridge/`: Node.js phone link. Serves the app over HTTPS, relays packets
-  over local UDP, provides the QR code and the live feed.
-- `lua-app/HandheldCam/`: CSP app. Starts the phone link, buffers and
-  interpolates the motion, and drives the camera.
-
-## What's new
-
-**0.4.2**
-- Fixed the phone link not starting in game: CSP's argument quoting broke the
-  path to the phone link (the real cause of `MODULE_NOT_FOUND`).
-- The game now reconnects to the phone link after CSP reloads the app.
-- The phone link's output also goes to CSP's log, for troubleshooting.
-
-**0.4.1**
-- Recording keeps working in AR mode; photos and videos waiting to be saved are queued, never replaced.
-
-**0.4.0**
-- One-step install: drag the zip into Content Manager; the game starts the phone link.
-- REC records video to the phone, and photos and videos keep the look and framing.
-- Smooth through full 360° turns.
-- Detects duplicate installs, one-click firewall fix, network address picker.
+- **Phone link won't start.** Install release 0.4.2 or newer and check **Status → Phone link log**.
+- **Phone can't connect.** Check the address in **Connect** and use **Phone can't connect? → Allow through Windows Firewall** if needed.
+- **NO GAME.** Open the Handheld Cam window in Assetto Corsa.
+- **STANDBY.** Another phone has control. Tap **Take over** to switch.
+- **Duplicate in-game icons.** Use **Connect → Move old copies out**, then restart the game.
+- **Desktop capture affects game performance.** Turn off **Feed** between captures.
 
 ## Development
 
-```
-Install.bat                   install from a checkout (needs Node.js)
-Start Handheld Cam.bat        run the phone link in a console window
-tools/build-release.ps1       build the Content Manager zip into dist/
-tools/csp-harness/run.js      run the in-game app outside AC against a mock CSP
+The phone web app reads motion and streams it over WebSocket. The Node.js bridge serves the app over HTTPS, captures the live feed, and relays motion over loopback UDP. The CSP Lua app controls the in-game camera. See the [connection diagram](docs/images/how-it-works.svg).
+
+| Path | Purpose |
+| --- | --- |
+| `phone-app/` | Viewfinder, motion tracking and recording renderer |
+| `bridge/` | HTTPS and WebSocket server, pairing QR and desktop capture |
+| `lua-app/HandheldCam/` | CSP camera controls and bridge lifecycle |
+| `tools/build-release.ps1` | Build the Content Manager ZIP in `dist/` |
+| `tools/csp-harness/` | Run the Lua app against a mock CSP installation using Wasmoon |
+
+```powershell
+npm.cmd --prefix bridge ci
+powershell -ExecutionPolicy Bypass -File tools\build-release.ps1
 ```
 
-## License
+The build also accepts `-ReuseInstalledDependencies` for an offline build with local dependencies matching the lockfile and an already-cached Node runtime. To run the phone link outside the game, use `Start Handheld Cam.bat`. The repository's [Releases page](https://github.com/hsassman/AC-handheld-cam/releases) contains published versions and release notes.
 
-MIT
+[MIT license](LICENSE)

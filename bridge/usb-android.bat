@@ -3,8 +3,7 @@ REM ============================================================
 REM  Handheld Cam - connect an Android phone over the USB cable
 REM ============================================================
 REM  This forwards the phone's localhost:8787 to this PC's bridge,
-REM  so you don't need Wi-Fi and there's no certificate warning
-REM  (localhost is a "secure context", so motion sensors work too).
+REM  so the phone can reach the HTTPS link without Wi-Fi.
 REM
 REM  One-time setup on the phone:
 REM    Settings > About > tap Build number 7x to unlock Developer
@@ -42,8 +41,9 @@ if errorlevel 1 (
 
 echo.
 echo [OK] USB link is up.
-echo     1. Make sure the bridge is running ^(Start Handheld Cam.bat^)
+echo     1. Open Handheld Cam in Assetto Corsa.
 echo     2. On the phone, open:  https://localhost:8787
+echo     3. Accept the certificate warning if prompted, then tap Connect.
 echo.
 echo (Leave the phone plugged in. Rerun this if you unplug/replug.)
 pause

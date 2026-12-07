@@ -14,7 +14,7 @@
 ]]
 
 local sim = ac.getSim()
-local VERSION = '0.4.2'
+local VERSION = '0.4.3'
 
 -- ============================================================
 -- Config (exposed in the app window, saved between sessions)

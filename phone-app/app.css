@@ -29,7 +29,7 @@ html, body {
   margin: 0; height: 100%;
   background: var(--bg); color: var(--text);
   font-family: var(--sans);
-  overflow: hidden; overscroll-behavior: none; touch-action: none;
+  overflow: hidden; overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
 }
 button { font-family: inherit; cursor: pointer; color: inherit; }
@@ -40,7 +40,7 @@ input { user-select: text; -webkit-user-select: text; }
 /* ============================================================
    VIEWFINDER
    ============================================================ */
-#stage { position: fixed; inset: 0; display: none; }
+#stage { position: fixed; inset: 0; display: none; touch-action: none; }
 #imagelayer { position: absolute; inset: 0; }
 
 #feed {
@@ -334,9 +334,7 @@ input { user-select: text; -webkit-user-select: text; }
 
 .rail-group { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 
-/* shutter / engage button. The ring is a pseudo-element and the core is
-   always a circle: a <button>'s own border used to leave a squared-off
-   edge clipping the ring. */
+/* The shutter changes shape when the camera is engaged. */
 #shutter {
   -webkit-appearance: none; appearance: none;
   width: 76px; height: 76px; flex: none; padding: 0; margin: 0; border: 0;
@@ -346,17 +344,20 @@ input { user-select: text; -webkit-user-select: text; }
 }
 #shutter::before {
   content: ''; position: absolute; inset: 0; border-radius: 50%;
-  border: 4px solid #fff; transition: border-color .18s ease, transform .18s ease;
+  border: 3px solid #eeeae1;
+  box-shadow: 0 2px 8px #0009, inset 0 0 0 1px #0007;
+  transition: border-color .18s ease, transform .18s ease;
 }
 #shutter .core {
   width: 62px; height: 62px; border-radius: 50%;
-  background: var(--rec);
-  transition: width .2s cubic-bezier(.3,.7,.4,1), height .2s cubic-bezier(.3,.7,.4,1), background-color .18s ease, opacity .18s;
+  background: radial-gradient(ellipse at 35% 18%, #ff6f60, var(--rec) 52%, #be1d1a);
+  box-shadow: inset 0 1px 1px #fff5, inset 0 -2px 3px #0004;
+  transition: width .2s, height .2s, border-radius .2s, opacity .18s;
 }
 #stage.photo-mode #shutter .core { background: #fff; }
 #shutter:active .core { width: 56px; height: 56px; }
-#stage.engaged #shutter .core { width: 44px; height: 44px; animation: recpulse 1.6s ease-in-out infinite; }
-#stage.engaged.photo-mode #shutter .core { animation: none; }
+#stage.engaged #shutter .core { width: 38px; height: 38px; border-radius: 10px; }
+#stage.engaged.photo-mode #shutter .core { border-radius: 50%; }
 #stage.engaged.photo-mode #shutter::before { border-color: var(--accent); }
 @keyframes recpulse { 50% { opacity: .6; } }
 #shutter.pending::before { border-color: var(--warn); animation: recpulse 1s ease-in-out infinite; }
@@ -520,24 +521,27 @@ input { user-select: text; -webkit-user-select: text; }
 #gate {
   position: fixed; inset: 0; z-index: 30;
   background:
-    radial-gradient(90% 70% at 50% 0%, rgba(255,214,10,.08), transparent 60%),
-    radial-gradient(120% 90% at 50% 0%, #16181e, #050506 70%);
+    linear-gradient(180deg, #090b10a6, #090b10e8 70%, #090b10),
+    url('/preview.jpg') 54% center / cover no-repeat, #090b10;
   display: flex; align-items: flex-start; justify-content: center;
   padding: calc(var(--sa-t) + 20px) calc(var(--sa-r) + 20px) calc(var(--sa-b) + 20px) calc(var(--sa-l) + 20px);
   overflow-y: auto; touch-action: pan-y;
 }
+#gate[hidden] { display: none; }
 #gate .card {
-  margin: auto 0;          /* centred when it fits, scrollable from the top when it doesn't */
-  width: 100%; max-width: 360px;
+  margin: auto 0;
+  width: 100%; max-width: 384px; padding: 24px;
   display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+  background: #111318ed; border: 1px solid #ffffff30; border-radius: 24px;
+  box-shadow: 0 20px 56px #0008;
 }
-#gate .logo { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
-#gate h1 { font-size: 24px; font-weight: 700; margin: 2px 0 0; letter-spacing: -.01em; }
+#gate .logo { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 0 0 1px #ffffff26, 0 8px 22px #0008; }
+#gate h1 { font-size: 27px; font-weight: 700; margin: 2px 0 0; letter-spacing: -.025em; }
 #gate p { color: var(--dim); font-size: 14px; line-height: 1.5; margin: 0; }
-#gate .status { font-family: var(--mono); font-size: 12px; color: var(--dim); min-height: 16px; }
-#gate .status b { color: var(--live); font-weight: 600; }
+#gate .status { font-size: 13px; color: var(--text); }
+#gate .status:empty { display: none; }
 .btn-primary {
-  width: 100%; background: #fff; color: #000; border: none; border-radius: 14px;
+  width: 100%; background: var(--accent); color: #14110a; border: none; border-radius: 12px;
   padding: 15px 24px; font-size: 16px; font-weight: 700; font-family: var(--sans);
   transition: transform .1s, opacity .1s;
 }
@@ -549,12 +553,12 @@ input { user-select: text; -webkit-user-select: text; }
 #gate .row { display: flex; gap: 8px; width: 100%; }
 #gate input {
   flex: 1; background: var(--card); border: 1px solid var(--hairline); color: var(--text);
-  font-family: var(--mono); font-size: 14px; padding: 13px 14px; border-radius: 12px; min-width: 0;
+  font-family: var(--mono); font-size: 16px; padding: 13px 14px; border-radius: 12px; min-width: 0;
 }
-#gate input::placeholder { color: #6b6b73; }
+#gate input::placeholder { color: var(--dim); }
 #gate .divider {
   width: 100%; display: flex; align-items: center; gap: 10px;
-  color: #6b6b73; font-size: 11px; text-transform: uppercase; letter-spacing: .14em;
+  color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
 }
 #gate .divider::before, #gate .divider::after { content: ''; flex: 1; height: 1px; background: var(--hairline); }
 #gate .hint { font-size: 12px; color: var(--dim); line-height: 1.5; }
@@ -565,8 +569,7 @@ input { user-select: text; -webkit-user-select: text; }
 }
 #cert-help[hidden] { display: none; }
 #gate details { width: 100%; text-align: left; }
-#gate summary { color: var(--dim); font-size: 13px; cursor: pointer; padding: 6px 0; text-align: center; list-style: none; }
-#gate summary::-webkit-details-marker { display: none; }
+#gate summary { color: var(--dim); font-size: 13px; cursor: pointer; padding: 6px 0; text-align: center; }
 #gate details p { font-size: 12px; margin: 6px 0; }
 
 /* ============================================================
@@ -629,7 +632,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 .sheet-row { display: flex; gap: 8px; padding: 10px 14px; }
 #server-url {
   flex: 1; background: #111113; border: 1px solid var(--hairline); color: var(--text);
-  font-family: var(--mono); font-size: 13px; padding: 10px 12px; border-radius: 10px; min-width: 0;
+  font-family: var(--mono); font-size: 16px; padding: 10px 12px; border-radius: 10px; min-width: 0;
 }
 .btn-row {
   width: 100%; border: 0; background: none; text-align: left; font-size: 15px; font-weight: 500;
@@ -659,14 +662,13 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
   #shutter-hint { display: none; }
   #zoom, #filters { bottom: calc(var(--sa-b) + 160px); right: 0; }
   #osd { bottom: calc(var(--sa-b) + 164px); }
-  #leftrail { top: calc(var(--sa-t) + 110px); transform: none; }
+  #leftrail { top: calc(var(--sa-t) + 150px); transform: none; }
   #topbar { right: 0; }
   /* narrow screen: the timer drops below the status chips instead of colliding */
   #timer { top: calc(var(--sa-t) + 50px); }
   #readout { top: calc(var(--sa-t) + 88px); }
   #toast { top: calc(var(--sa-t) + 110px); }
   #banner { top: calc(var(--sa-t) + 146px); max-width: calc(100% - 32px); }
-  #leftrail { top: calc(var(--sa-t) + 150px); }
   #gate { padding-top: calc(var(--sa-t) + 40px); }
   #sheet {
     top: auto; left: 0; width: auto; max-height: 86vh;
@@ -680,9 +682,17 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 }
 
 @media (orientation: landscape) and (max-height: 420px) {
+  #gate .card { padding: 14px 20px; gap: 8px; }
+  #gate .logo { width: 42px; height: 42px; border-radius: 11px; }
+  #gate h1 { font-size: 22px; }
   #attitude { width: 200px; height: 200px; margin: -100px 0 0 -100px; }
   #rail { padding-top: calc(var(--sa-t) + 8px); padding-bottom: calc(var(--sa-b) + 8px); }
   #modes .mode { padding: 5px 8px; }
   #leftrail { gap: 9px; }
   #banner { top: calc(var(--sa-t) + 84px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sheet, #sheet-scrim, #shutter .core { transition: none; }
+  #shutter.pending::before { animation: none; }
 }
