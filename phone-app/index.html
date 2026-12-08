@@ -17,10 +17,13 @@
 <body>
 
 <main id="gate">
+  <div class="gate-preview" aria-hidden="true">
+    <span class="frame-corners"></span>
+  </div>
   <div class="card">
-    <img class="logo" src="/icon-192.png" alt="" />
+    <div class="gate-brand"><img class="logo" src="/icon-192.png" alt="" />Assetto Corsa</div>
     <h1>Handheld Cam</h1>
-    <p>Aim, zoom and move the camera in Assetto Corsa.</p>
+    <p>Use your phone to aim, zoom and move the in-game camera.</p>
     <button class="btn-primary" id="gate-start">Connect</button>
     <div class="status" id="gate-status" role="status"></div>
 
@@ -122,6 +125,7 @@
     <div class="v a"></div><div class="v b"></div>
     <div class="h a"></div><div class="h b"></div>
   </div>
+  <div id="monitor-frame" class="frame-corners" aria-hidden="true"></div>
 
   <div id="attitude">
     <div class="roll-line" id="roll-line"></div>
@@ -136,7 +140,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
         <span id="home-dist">0.0 m</span>
       </button>
-      <span class="chip" id="hold-chip" hidden>HOLD</span>
+      <button class="chip" id="hold-chip" aria-label="Release framing hold" hidden>HOLD</button>
       <button class="chip" id="video-chip" hidden title="Save the clip you just recorded">VIDEO READY · SAVE</button>
     </div>
     <div id="tb-right">
@@ -145,8 +149,13 @@
     </div>
   </div>
 
-  <div id="timer"><span class="rdot"></span><span id="rec-time">00:00:00</span></div>
-  <div id="readout"></div>
+  <div id="timer">
+    <span class="rdot"></span>
+    <span class="timer-label"><span class="timer-idle">STBY</span><span class="timer-active">CAM</span><span class="timer-recording">REC</span></span>
+    <span id="rec-time">00:00:00</span>
+  </div>
+  <div id="readout"><span id="lens-readout"></span><span id="attitude-readout"></span></div>
+  <div id="feed-status">FEED OFF</div>
   <div id="toast" role="status"></div>
   <div id="banner" hidden><span id="banner-text"></span><button id="banner-btn" hidden>Take over</button></div>
 
@@ -170,9 +179,9 @@
 
   <div id="rail">
     <div id="modes">
-      <button class="mode" data-mode="slomo">SLO-MO</button>
-      <button class="mode sel" data-mode="video">VIDEO</button>
-      <button class="mode" data-mode="photo">PHOTO</button>
+      <button class="mode" data-mode="slomo" aria-pressed="false">SLO-MO</button>
+      <button class="mode sel" data-mode="video" aria-pressed="true">VIDEO</button>
+      <button class="mode" data-mode="photo" aria-pressed="false">PHOTO</button>
     </div>
     <div class="rail-spacer"></div>
     <div class="rail-group">
@@ -217,7 +226,7 @@
     </div>
   </div>
 
-  <div id="filters">
+  <div id="filters" inert>
     <div id="filter-strip"></div>
   </div>
 </div>
@@ -252,15 +261,15 @@
   <div class="group">
     <button class="btn-row" id="calibrate-full">Recenter / level horizon</button>
     <div class="slider-row">
-      <label>Sensitivity <span class="val" id="sens-val">0.70</span></label>
+      <label for="sens">Sensitivity <span class="val" id="sens-val">0.70</span></label>
       <input type="range" id="sens" min="0.2" max="3" step="0.05" value="0.7" />
     </div>
     <div class="slider-row">
-      <label>Stabilisation <span class="val" id="smooth-val">0.40</span></label>
+      <label for="smooth">Stabilisation <span class="val" id="smooth-val">0.40</span></label>
       <input type="range" id="smooth" min="0" max="0.95" step="0.01" value="0.4" />
     </div>
     <div class="slider-row">
-      <label>Deadzone <span class="val" id="dead-val">0.70°</span></label>
+      <label for="dead">Deadzone <span class="val" id="dead-val">0.70°</span></label>
       <input type="range" id="dead" min="0" max="3" step="0.05" value="0.7" />
     </div>
   </div>
@@ -268,7 +277,7 @@
   <h2>Moving the camera</h2>
   <div class="group">
     <div class="slider-row">
-      <label>Walk speed <span class="val" id="speed-val">2.5 m/s</span></label>
+      <label for="speed">Walk speed <span class="val" id="speed-val">2.5 m/s</span></label>
       <input type="range" id="speed" min="0.5" max="12" step="0.5" value="2.5" />
     </div>
     <div class="srow">
@@ -282,28 +291,27 @@
 
   <h2>Axes</h2>
   <div class="group">
-    <div class="srow"><span>Invert pitch (up/down)</span><button class="sw" id="inv-pitch" role="switch"></button></div>
-    <div class="srow"><span>Invert yaw (left/right)</span><button class="sw" id="inv-yaw" role="switch"></button></div>
-    <div class="srow"><span>Invert roll (tilt)</span><button class="sw" id="inv-roll" role="switch"></button></div>
+    <div class="srow"><span>Invert pitch (up/down)</span><button class="sw" id="inv-pitch" role="switch" aria-label="Invert pitch (up/down)"></button></div>
+    <div class="srow"><span>Invert yaw (left/right)</span><button class="sw" id="inv-yaw" role="switch" aria-label="Invert yaw (left/right)"></button></div>
+    <div class="srow"><span>Invert roll (tilt)</span><button class="sw" id="inv-roll" role="switch" aria-label="Invert roll (tilt)"></button></div>
   </div>
 
   <h2>Display</h2>
   <div class="group">
-    <div class="srow"><span>Save video to this phone<small>REC also records the live feed, with your look, to a video file</small></span><button class="sw" id="tg-recvideo" role="switch"></button></div>
-    <div class="srow"><span>Grid</span><button class="sw" id="tg-grid" role="switch"></button></div>
-    <div class="srow"><span>Level indicator</span><button class="sw" id="tg-attitude" role="switch"></button></div>
-    <div class="srow"><span>Haptics</span><button class="sw" id="tg-haptics" role="switch"></button></div>
-    <div class="srow"><span>Shutter sound</span><button class="sw" id="tg-sound" role="switch"></button></div>
-    <div class="srow"><span>Keep screen awake</span><button class="sw" id="tg-wake" role="switch"></button></div>
-    <div class="srow"><span>Fullscreen<small>Hides the address bar, and your PC's IP</small></span><button class="sw" id="tg-fs" role="switch"></button></div>
+    <div class="srow"><span>Save video to this phone<small>REC also records the live feed, with your look, to a video file</small></span><button class="sw" id="tg-recvideo" role="switch" aria-label="Save video to this phone"></button></div>
+    <div class="srow"><span>Grid</span><button class="sw" id="tg-grid" role="switch" aria-label="Grid"></button></div>
+    <div class="srow"><span>Level indicator</span><button class="sw" id="tg-attitude" role="switch" aria-label="Level indicator"></button></div>
+    <div class="srow"><span>Haptics</span><button class="sw" id="tg-haptics" role="switch" aria-label="Haptics"></button></div>
+    <div class="srow"><span>Shutter sound</span><button class="sw" id="tg-sound" role="switch" aria-label="Shutter sound"></button></div>
+    <div class="srow"><span>Keep screen awake</span><button class="sw" id="tg-wake" role="switch" aria-label="Keep screen awake"></button></div>
+    <div class="srow"><span>Fullscreen<small>Hides the address bar, and your PC's IP</small></span><button class="sw" id="tg-fs" role="switch" aria-label="Fullscreen"></button></div>
   </div>
   <div class="sheet-note" id="fs-note">On iPhone, Safari can't go fullscreen from a page: use <b>Share → Add to Home Screen</b> once and open it from there instead.</div>
 
-  <h2>&nbsp;</h2>
+  <h2>Defaults</h2>
   <div class="group">
     <button class="btn-row danger" id="reset-btn">Reset all settings</button>
   </div>
-  <div class="sheet-note" id="about-note">Handheld Cam · connects to the bridge on your PC over WebSocket.</div>
 </div>
 
 <script src="/motion.js"></script>

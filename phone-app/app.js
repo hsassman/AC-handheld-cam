@@ -8,7 +8,6 @@
   const RAD = M.RAD;
   const el = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const VERSION = '0.4.2';
 
   // ---------------- settings (remembered on this phone) ----------------
   const DEFAULTS = {
@@ -71,8 +70,8 @@
 
   // GPU look renderer for the live feed (look.js). null without WebGL, in
   // which case the CSS looks show on screen and saves are ungraded.
+  const feed = el('feed');
   const lookR = window.HCLook ? window.HCLook.create(el('look')) : null;
-  if (lookR) lookR.setSource(el('feed'));
 
   // ---- WebXR 6DoF (AR) state ----
   let xrSession = null;
@@ -276,7 +275,10 @@
   // loop is running, so recording keeps going during AR, where the page's
   // own requestAnimationFrame is paused.
   function renderLook(now) {
-    if (lookR && feedOn && lookR.frame(now)) el('stage').classList.add('gl-on');
+    if (!feedOn || !feed.naturalWidth) return;
+    const stage = el('stage');
+    stage.classList.add('feed-ready');
+    if (lookR && lookR.frame(now)) stage.classList.add('gl-on');
   }
 
   function stepMotion(now) {
@@ -325,7 +327,7 @@
     // text is cheap to skip: 10 Hz is plenty to read
     if (now - lastText < 100) return;
     lastText = now;
-    el('readout').textContent =
+    el('attitude-readout').textContent =
       `P ${fmtSigned(pry.pitch)}°  ·  R ${fmtSigned(pry.roll)}°  ·  Y ${fmtSigned(pry.yaw)}°`;
     const rec = engaged || (gameLinked() && game.status && game.status.eng);
     el('stage').classList.toggle('engaged', !!rec);
@@ -752,11 +754,15 @@
   });
 
   // ---------------- modes ----------------
-  document.querySelectorAll('#modes .mode').forEach((b) => {
+  const modeButtons = document.querySelectorAll('#modes .mode');
+  modeButtons.forEach((b) => {
     b.addEventListener('click', () => {
       if (b.dataset.mode === mode) return;
-      document.querySelectorAll('#modes .mode').forEach((x) => x.classList.remove('sel'));
-      b.classList.add('sel');
+      modeButtons.forEach((button) => {
+        const selected = button === b;
+        button.classList.toggle('sel', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
       mode = b.dataset.mode;
       el('stage').classList.toggle('photo-mode', mode === 'photo');
       setPhotoHold(false);
@@ -830,7 +836,9 @@
     const v = el('zd-value');
     v.textContent = fmtZoom(zoomFactor) + '×';
     v.classList.toggle('neutral', zoomFactor === 1);
-    el('zd-mm').textContent = focalMm() + ' MM';
+    const focal = focalMm() + ' MM';
+    el('zd-mm').textContent = focal;
+    el('lens-readout').textContent = focal;
     // highlight the preset we're at or just past; it shows the live value
     let sel = PRESETS[0];
     for (const z of PRESETS) if (zoomFactor >= z - 0.02) sel = z;
@@ -1009,8 +1017,11 @@
     stage.classList.toggle('osd-on', !!osdMode);
     if (lookR) { lookR.setLook(f.id); if (!osdMode) lookR.setOsd(null); }
     updateOsd();
-    document.querySelectorAll('#filter-strip .fchip').forEach((b) =>
-      b.classList.toggle('sel', b.dataset.f === f.id));
+    document.querySelectorAll('#filter-strip .fchip').forEach((b) => {
+      const selected = b.dataset.f === f.id;
+      b.classList.toggle('sel', selected);
+      b.setAttribute('aria-pressed', String(selected));
+    });
     el('filter-btn').classList.toggle('on', f.id !== 'off' || stage.classList.contains('filters-on'));
     try { localStorage.setItem('hc.filter', f.id); } catch (_) {}
     if (!opts || !opts.silent) { haptic(10); toast(f.name); }
@@ -1052,6 +1063,8 @@
 
   el('filter-btn').addEventListener('click', () => {
     const on = el('stage').classList.toggle('filters-on');
+    el('filters').inert = !on;
+    el('zoom').inert = on;
     el('filter-btn').classList.toggle('on', on || filterId !== 'off');
     el('filter-btn').setAttribute('aria-expanded', String(on));
     haptic(8);
@@ -1072,38 +1085,31 @@
   el('home-chip').addEventListener('click', bringHome);
   el('home-btn').addEventListener('click', () => { bringHome(); openSheet(false); });
 
-  // Viewfinder still behind the HUD when the feed is off, only swapped in if
-  // it actually loads, so a missing asset just leaves the plain gradient.
-  (function loadStill() {
-    const probe = new Image();
-    probe.onload = () => el('backdrop').classList.add('has-still');
-    probe.src = '/preview.jpg';
-  })();
-
   // live game feed (MJPEG from bridge /feed)
   let feedOn = false;
-  el('feed-btn').addEventListener('click', () => {
-    feedOn = !feedOn;
+  function setFeed(on) {
+    feedOn = on;
     el('feed-btn').classList.toggle('on', feedOn);
     el('feed-btn').setAttribute('aria-pressed', String(feedOn));
-    el('stage').classList.toggle('feed-on', feedOn);
-    if (!feedOn) el('stage').classList.remove('gl-on');
-    el('feed').src = feedOn ? `/feed?${Date.now()}` : '';
-    toast(feedOn ? 'LIVE FEED ON' : 'LIVE FEED OFF');
-    if (!feedOn && lookR && lookR.recording) stopVideo();
-  });
+    const stage = el('stage');
+    stage.classList.toggle('feed-on', feedOn);
+    stage.classList.remove('feed-ready', 'gl-on');
+    el('feed-status').textContent = feedOn ? 'FEED LOADING' : 'FEED OFF';
+    if (lookR) lookR.setSource(feedOn ? feed : null);
+    if (feedOn) feed.src = `/feed?${Date.now()}`;
+    else {
+      feed.removeAttribute('src');
+      stopVideo();
+    }
+  }
+  el('feed-btn').addEventListener('click', () => setFeed(!feedOn));
   window.addEventListener('resize', () => { if (lookR) lookR.relayout(); });
-  el('feed').addEventListener('error', () => {
+  feed.addEventListener('error', () => {
     if (!feedOn) return;
-    // Leaving the button lit with a broken/blank image is a dead end: turn
-    // the feed off so the UI matches reality and the button invites a retry.
-    feedOn = false;
-    el('feed-btn').classList.remove('on');
-    el('feed-btn').setAttribute('aria-pressed', 'false');
-    el('stage').classList.remove('feed-on', 'gl-on');
-    el('feed').src = '';
+    const saving = videoStartWanted;
+    setFeed(false);
+    if (saving) return toast('FEED UNAVAILABLE · VIDEO NOT SAVED', 2000);
     toast('FEED UNAVAILABLE');
-    if (lookR && lookR.recording) stopVideo();
   });
 
   // Save a still of the live feed to the phone. The feed is the only thing on
@@ -1163,7 +1169,7 @@
       return;
     }
     if (lookR.recording) return;
-    if (!feedOn) el('feed-btn').click();
+    if (!feedOn) setFeed(true);
     videoStartWanted = true;
     const t0 = performance.now();
     // the recorder needs a real frame on the canvas first
@@ -1382,7 +1388,6 @@
     el('tg-haptics').closest('.srow').querySelector('span').innerHTML =
       'Haptics<small>Not supported by this browser</small>';
   }
-  el('about-note').textContent = `Handheld Cam ${VERSION} · connects to the bridge on your PC over WebSocket.`;
 
   // ---------------- battery (the phone is the camera: show its charge) ----------------
   if (navigator.getBattery) {

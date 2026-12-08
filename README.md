@@ -13,7 +13,7 @@ Use your phone as a handheld camera for a live session or replay. Aim by moving 
 3. Put the phone and PC on the same network. Scan the QR code in the **Connect** tab or open the address shown there. The phone may ask you to accept the PC's local certificate the first time.
 4. Tap **Connect** and allow motion access if prompted. The viewfinder shows **LIVE** once it can talk to the game.
 
-[Phone pairing screen](docs/images/start-screen.png)
+[Phone pairing screen](docs/images/start-screen.webp)
 
 **From source.** Clone the repository and run `Install.bat` with Node.js LTS on your PATH. Open the in-game app as above. You can also drop the Assetto Corsa installation folder onto the installer.
 
@@ -21,7 +21,7 @@ Use your phone as a handheld camera for a live session or replay. Aim by moving 
 
 ## Viewfinder controls
 
-![Handheld Cam viewfinder in landscape with zoom presets and the shutter](docs/images/viewfinder.png)
+![Handheld Cam viewfinder in landscape with lens readout, zoom presets and the shutter](docs/images/viewfinder.webp)
 
 | Control | Action |
 | --- | --- |
@@ -32,9 +32,11 @@ Use your phone as a handheld camera for a live session or replay. Aim by moving 
 | **Recenter** | Set the current phone pose as straight ahead and bring the camera home. |
 | **Feed · Download · Grid · Looks** | Show the game picture, save a frame to the phone, display a rule-of-thirds grid, or choose a camera look. |
 
+The monitor shows the lens equivalent and the phone's pitch, roll and yaw. **CAM** means the in-game camera is engaged. **REC** means the phone is saving video. **FEED OFF** identifies the sample image when desktop capture is disabled.
+
 The phone's **Settings** panel includes sensitivity, smoothing, deadzone, walk speed and axis inversion. Supported Android browsers can use WebXR for positional movement. Either orientation works, and adding the app to your home screen gives you a full-screen viewfinder.
 
-[Hold-to-move controls](docs/images/hold-to-walk.png)
+[Hold-to-move controls](docs/images/hold-to-walk.webp)
 
 ### Photos and video
 

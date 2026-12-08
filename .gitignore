@@ -13,6 +13,7 @@ AGENTS.md
 CLAUDE.md
 AGENT_HANDOFF.md
 assets/review/
+assets/prompts/
 
 # Raw generated artwork (large; ship optimised copies via docs/ instead)
 assets/generated/
